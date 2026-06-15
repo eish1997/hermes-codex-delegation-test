@@ -2,15 +2,46 @@
   "use strict";
 
   const STATUSES = ["done", "blocked", "pr-created", "needs-review"];
+  const STATUS_LABELS = {
+    all: "全部",
+    done: "已完成",
+    blocked: "阻塞",
+    "pr-created": "已建 PR",
+    "needs-review": "待审查",
+    unknown: "未知"
+  };
+  const STATUS_ALIASES = {
+    "已完成": "done",
+    完成: "done",
+    阻塞: "blocked",
+    被阻塞: "blocked",
+    "已建-pr": "pr-created",
+    "已建pr": "pr-created",
+    "已创建-pr": "pr-created",
+    "已创建pr": "pr-created",
+    "待审查": "needs-review",
+    待审核: "needs-review",
+    待复核: "needs-review"
+  };
+  const REQUIRED_COLUMN_LABELS = {
+    taskId: "任务 ID",
+    status: "状态",
+    repo: "仓库",
+    worktree: "工作树",
+    branch: "分支",
+    commit: "提交",
+    pr: "PR",
+    nextStep: "下一步"
+  };
   const REQUIRED_COLUMNS = {
-    taskId: ["task id", "task", "id"],
-    status: ["status"],
-    repo: ["repo", "repository"],
-    worktree: ["worktree"],
-    branch: ["branch"],
-    commit: ["commit"],
+    taskId: ["task id", "task", "id", "任务 id", "任务", "编号"],
+    status: ["status", "状态"],
+    repo: ["repo", "repository", "仓库", "代码库"],
+    worktree: ["worktree", "工作树"],
+    branch: ["branch", "分支"],
+    commit: ["commit", "提交"],
     pr: ["pr", "pull request"],
-    nextStep: ["next step", "next", "next action"]
+    nextStep: ["next step", "next", "next action", "下一步", "后续动作"]
   };
 
   const state = {
@@ -55,7 +86,7 @@
       render();
     } catch (error) {
       state.tasks = [];
-      renderEmpty(error.message || "The Markdown table could not be parsed.");
+      renderEmpty(error.message || "无法解析 Markdown 表格。");
     }
   }
 
@@ -79,12 +110,12 @@
         const markdown = await file.text();
         state.tasks = parseTaskIndex(markdown);
         setFilter("all");
-        els.sourceNote.textContent = "Source: " + file.name;
+        els.sourceNote.textContent = "来源：" + file.name;
         render();
       } catch (error) {
         state.tasks = [];
-        els.sourceNote.textContent = "Source: " + file.name;
-        renderEmpty(error.message || "The selected Markdown file could not be parsed.");
+        els.sourceNote.textContent = "来源：" + file.name;
+        renderEmpty(error.message || "无法解析所选 Markdown 文件。");
       } finally {
         els.indexFile.value = "";
       }
@@ -101,7 +132,7 @@
   }
 
   async function loadMarkdown() {
-    els.sourceNote.textContent = "Source: embedded sample";
+    els.sourceNote.textContent = "来源：内置示例";
     return document.getElementById("embeddedSample").textContent;
   }
 
@@ -112,7 +143,7 @@
       .filter((line) => line.startsWith("|") && line.endsWith("|"));
 
     if (rows.length < 2) {
-      throw new Error("No Markdown table was found.");
+      throw new Error("未找到 Markdown 表格。");
     }
 
     for (let index = 0; index < rows.length - 1; index += 1) {
@@ -130,13 +161,13 @@
         .filter((task) => task.taskId || task.repo || task.nextStep);
 
       if (!tasks.length) {
-        throw new Error("The Markdown table has headers but no task rows.");
+        throw new Error("Markdown 表格有表头，但没有任务行。");
       }
 
       return tasks;
     }
 
-    throw new Error("The Markdown table separator row is invalid.");
+    throw new Error("Markdown 表格分隔行无效。");
   }
 
   function splitMarkdownRow(row) {
@@ -159,7 +190,7 @@
       const names = REQUIRED_COLUMNS[field];
       const index = normalizedHeaders.findIndex((header) => names.includes(header));
       if (index === -1) {
-        throw new Error("Missing required table column: " + names[0]);
+        throw new Error("缺少必需表格列：" + REQUIRED_COLUMN_LABELS[field]);
       }
       map[field] = index;
     });
@@ -188,6 +219,9 @@
 
   function normalizeStatus(value) {
     const normalized = value.toLowerCase().trim().replace(/_/g, "-").replace(/\s+/g, "-");
+    if (Object.prototype.hasOwnProperty.call(STATUS_ALIASES, normalized)) {
+      return STATUS_ALIASES[normalized];
+    }
     return STATUSES.includes(normalized) ? normalized : normalized || "unknown";
   }
 
@@ -208,7 +242,7 @@
     renderStats();
 
     if (!state.tasks.length) {
-      renderEmpty("No task rows were found.");
+      renderEmpty("未找到任务行。");
       return;
     }
 
@@ -275,16 +309,13 @@
 
   function getNoResultsMessage(filter) {
     if (filter === "all") {
-      return "No task rows are available yet. Choose an INDEX.md file with a task table to populate the dashboard.";
+      return "暂无任务行。请选择包含任务表格的 INDEX.md 文件。";
     }
-    return "No " + formatStatus(filter) + " tasks match the current filter.";
+    return "当前筛选下没有“" + formatStatus(filter) + "”任务。";
   }
 
   function formatStatus(status) {
-    return status
-      .split("-")
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(" ");
+    return STATUS_LABELS[status] || status || STATUS_LABELS.unknown;
   }
 
   function appendTextCell(row, value) {
@@ -297,7 +328,7 @@
     const cell = document.createElement("td");
     const pill = document.createElement("span");
     pill.className = "status-pill " + status;
-    pill.textContent = status;
+    pill.textContent = formatStatus(status);
     cell.appendChild(pill);
     row.appendChild(cell);
   }
@@ -323,7 +354,7 @@
     els.rows.textContent = "";
     els.taskPanel.classList.add("hidden");
     els.emptyState.classList.remove("hidden");
-    els.emptyTitle.textContent = "Could not read the task table";
-    els.emptyMessage.textContent = "Check that the Markdown file includes a table with Task ID, Status, Repo, Worktree, Branch, Commit, PR, and Next Step columns. Details: " + message;
+    els.emptyTitle.textContent = "无法读取任务表格";
+    els.emptyMessage.textContent = "请确认 Markdown 文件包含任务 ID、状态、仓库、工作树、分支、提交、PR 和下一步列。详情：" + message;
   }
 })();
