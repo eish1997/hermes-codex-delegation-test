@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Codex Runs Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Local static tool</p>
+          <h1>Codex Runs Dashboard</h1>
+        </div>
+        <div class="source-tools">
+          <p class="source-note" id="sourceNote">Loading embedded sample...</p>
+          <label class="file-button" for="indexFile">Choose INDEX.md</label>
+          <input id="indexFile" class="file-input" type="file" accept=".md,.markdown,text/markdown,text/plain">
+        </div>
+      </header>
+
+      <section class="stats" aria-label="Status totals">
+        <button class="stat-card stat-total active" type="button" data-filter="all" aria-pressed="true">
+          <span class="stat-label">Total</span>
+          <strong id="stat-total">0</strong>
+          <span class="stat-action">Show all tasks</span>
+        </button>
+        <button class="stat-card stat-blocked" type="button" data-filter="blocked" aria-pressed="false">
+          <span class="stat-label">Blocked</span>
+          <strong id="stat-blocked">0</strong>
+          <span class="stat-action">Needs action</span>
+        </button>
+        <button class="stat-card stat-review" type="button" data-filter="needs-review" aria-pressed="false">
+          <span class="stat-label">Needs Review</span>
+          <strong id="stat-needs-review">0</strong>
+          <span class="stat-action">Awaiting review</span>
+        </button>
+        <button class="stat-card stat-pr" type="button" data-filter="pr-created" aria-pressed="false">
+          <span class="stat-label">PR Created</span>
+          <strong id="stat-pr-created">0</strong>
+          <span class="stat-action">Ready to merge</span>
+        </button>
+        <button class="stat-card stat-done" type="button" data-filter="done" aria-pressed="false">
+          <span class="stat-label">Done</span>
+          <strong id="stat-done">0</strong>
+          <span class="stat-action">Completed</span>
+        </button>
+      </section>
+
+      <section class="toolbar" aria-label="Status filters">
+        <span class="toolbar-label">Filter</span>
+        <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">All <span id="filter-count-all">0</span></button>
+        <button class="filter-button" type="button" data-filter="blocked" aria-pressed="false">Blocked <span id="filter-count-blocked">0</span></button>
+        <button class="filter-button" type="button" data-filter="needs-review" aria-pressed="false">Needs Review <span id="filter-count-needs-review">0</span></button>
+        <button class="filter-button" type="button" data-filter="pr-created" aria-pressed="false">PR Created <span id="filter-count-pr-created">0</span></button>
+        <button class="filter-button" type="button" data-filter="done" aria-pressed="false">Done <span id="filter-count-done">0</span></button>
+      </section>
+
+      <section class="empty-state hidden" id="emptyState" role="status">
+        <h2 id="emptyTitle">No valid tasks found</h2>
+        <p id="emptyMessage">The Markdown table could not be parsed.</p>
+      </section>
+
+      <section class="table-wrap" id="taskPanel" aria-label="Task list">
+        <table>
+          <thead>
+            <tr>
+              <th>Task ID</th>
+              <th>Status</th>
+              <th>Repo</th>
+              <th>Worktree</th>
+              <th>Branch</th>
+              <th>Commit</th>
+              <th>PR</th>
+              <th>Next Step</th>
+            </tr>
+          </thead>
+          <tbody id="taskRows"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <script id="embeddedSample" type="text/plain"># Codex Runs Sample Index
+
+| Task ID | Status | Repo | Worktree | Branch | Commit | PR | Next Step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CX-101 | blocked | hermes-api | worktrees/cx-101 | fix/auth-timeout | 9f31c2a |  | Waiting for refreshed staging credentials |
+| CX-102 | needs-review | dashboard | worktrees/cx-102 | feat/run-dashboard | a18d0ef |  | Review parser edge cases |
+| CX-103 | pr-created | docs-site | worktrees/cx-103 | docs/codex-runs | b44e721 | https://example.com/org/docs-site/pull/42 | Merge after CI passes |
+| CX-104 | done | cli-tools | worktrees/cx-104 | chore/help-copy | c8d9a10 | https://example.com/org/cli-tools/pull/17 | No action needed |
+| CX-105 | pr-created | hermes-web | worktrees/cx-105 | fix/mobile-table | e7a03bd | #58 | Confirm reviewer assignment |
+</script>
+    <script src="app.js" defer></script>
+  </body>
+</html>
